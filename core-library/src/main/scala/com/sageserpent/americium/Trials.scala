@@ -52,13 +52,12 @@ object Trials {
   def whenever(guardPrecondition: Boolean)(
       block: => Unit
   ): Unit =
-    throwInlineFilterRejection.value match {
-      case Some(rejectTrial) =>
-        if (guardPrecondition) block
-        else rejectTrial()
-      case None =>
-        outsideTrialContext("whenever")
-    }
+    throwInlineFilterRejection.value.fold[Unit](
+      ifEmpty = outsideTrialContext("whenever")
+    )(rejectTrial =>
+      if (guardPrecondition) block
+      else rejectTrial()
+    )
 
   /** Reject the test case that has been supplied to the currently executing
     * trial; this aborts the trial, but more test cases can still be supplied.
@@ -71,12 +70,9 @@ object Trials {
     *   outside a trial, an [[IllegalStateException]] will be thrown.
     */
   def reject(): Nothing =
-    throwInlineFilterRejection.value match {
-      case Some(rejectTrial) =>
-        rejectTrial()
-      case None =>
-        outsideTrialContext("reject")
-    }
+    throwInlineFilterRejection.value.fold(
+      ifEmpty = outsideTrialContext("reject")
+    )(_.apply())
 
   implicit class CharacterTrialsSyntax(val characterTrials: Trials[Char])
       extends AnyVal {
