@@ -20,6 +20,11 @@ Americium is a multi-module `sbt` build (`root`) aggregating four subprojects:
 - **Moment-to-moment feedback**: Run targeted compilation or single test suites while iterating:
   - Compile: `sbt "; project root ; Test/compile"`
   - Single test suite: `sbt "; project americium ; testOnly *TrialsSpec*"`
+  - Single ScalaTest case (pass `-z` after `--`):
+    `sbt "; project americium ; testOnly *TrialsSpec -- -z \"Trials.reject\""`
+  - Single JUnit 5 test method (`sbt-jupiter-interface` matches **bare** glob patterns after `--` against `package.ClassName.methodName`; do **not** use `#method`, `.method` before `--`, or Gradle's `--tests=` flag, which silently runs 0 tests or the entire class):
+    `sbt "; project americium ; testOnly *TrialsApiTests -- *rejectInValueExpressions*"`
+  - **Verify tests actually executed**: `build.sbt` configures `-q` for JUnit and redirects forked stdout to `nullOutputStream`, so a mismatched `testOnly` filter still exits `0` quietly. Always confirm `[info] passed: total N, ...` appears in the output.
 - **Full verification**: Verify changes across both Scala versions with `sbt "; project root ; +test"` (uses SBT 2 test caching) or `sbt "; project root ; +testFull"` (uncached, as run in GitHub CI). Note that `TrialsApiTests.customCasesLimitStrategy` uses a 1-second wall-clock budget and can occasionally flake under heavy parallel load; re-running `sbt "; project root ; +test"` re-checks failed suites against cached passing ones.
 - **Persistent `sbt` server gotchas**:
   - `sbt` retains the active subproject and ad-hoc `set` overrides across invocations. Always prefix commands with an explicit project (e.g., `sbt "; project americium ; testOnly *TrialsSpec*"` or `sbt "; project root ; +test"`).
