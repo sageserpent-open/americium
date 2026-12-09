@@ -2,6 +2,7 @@ package com.sageserpent.americium.java;
 
 import com.google.common.collect.*;
 import cyclops.control.Either;
+import scala.runtime.BoxedUnit;
 
 import java.util.Comparator;
 import java.util.Optional;
@@ -37,13 +38,17 @@ public interface Trials<Case> extends
      * @param guardPrecondition A precondition that must be satisfied to run
      *                          the test code.
      * @param block             The core testing code as a lambda.
+     * @apiNote If this method is called outside a trial, an
+     * {@link IllegalStateException} will be thrown regardless of whether
+     * {@code guardPrecondition} holds.
      */
     static void whenever(Boolean guardPrecondition, Runnable block) {
-        if (guardPrecondition) {
-            block.run();
-        } else {
-            reject();
-        }
+        com.sageserpent.americium.Trials.whenever(
+                guardPrecondition,
+                () -> {
+                    block.run();
+                    return BoxedUnit.UNIT;
+                });
     }
 
     /**
@@ -52,11 +57,14 @@ public interface Trials<Case> extends
      * supplied. Like the use of filtration, this approach will interact
      * correctly with the shrinkage mechanism, which is why it is provided.
      *
+     * @param <Result> The expected expression type at the call site; this
+     *                 method never returns normally.
+     * @return Never returns normally; always aborts the trial or throws.
      * @apiNote This method will abort a trial's execution by throwing a
      * private exception handled by the framework implementation. If it is
-     * called outside a trial, an exception will be thrown.
+     * called outside a trial, an {@link IllegalStateException} will be thrown.
      */
-    static <Case> Case reject() {
+    static <Result> Result reject() {
         com.sageserpent.americium.Trials.reject();
         return null;
     }

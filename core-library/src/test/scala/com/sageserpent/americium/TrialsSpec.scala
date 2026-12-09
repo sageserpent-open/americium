@@ -2054,18 +2054,16 @@ class TrialsSpec
   }
 
   "inlined filtration" should "execute the controlled block if and only if the precondition holds" in {
-    intercept[RuntimeException] {
-      Trials.whenever(guardPrecondition = false) {
-        fail(
-          "If the precondition doesn't hold, the block should not be executed."
-        )
-      }
+    intercept[IllegalStateException] {
+      Trials.whenever(guardPrecondition = false) {}
     }
 
-    Trials.whenever(guardPrecondition = true) {}
+    intercept[IllegalStateException] {
+      Trials.whenever(guardPrecondition = true) {}
+    }
 
     api.integers.withLimit(10).supplyTo { caze =>
-      Trials.whenever(caze % 2 == 0) {
+      Trials.whenever(0 == caze % 2) {
         caze % 2 shouldBe 0
       }
     }
@@ -2495,19 +2493,23 @@ class TrialsSpec
       val evenValue: Int =
         if (0 == caze % 2) caze else Trials.reject()
       evenValue % 2 shouldBe 0
+    }
 
+    api.integers.withLimit(100).supplyTo { caze =>
       val s: String =
         if (caze > 0) "positive" else Trials.reject()
       s shouldBe "positive"
+    }
 
-      val stringFromOption: String =
-        Option.when(caze % 2 == 0)("even").getOrElse(Trials.reject())
-      stringFromOption shouldBe "even"
+    api.integers.withLimit(100).supplyTo { caze =>
+      val stringOption: Option[String] =
+        Option.when(0 == caze % 2)("even").orElse(Trials.reject())
+      stringOption should contain("even")
     }
   }
 
   it should "throw an exception when called outside a trial" in {
-    intercept[RuntimeException] {
+    intercept[IllegalStateException] {
       Trials.reject()
     }
   }
@@ -3206,5 +3208,4 @@ class TrialsSpecInQuarantineDueToTheTestBeingLongRunning
       verify(mockConsumer, times(limit)).apply(any())
     }
   }
-
 }

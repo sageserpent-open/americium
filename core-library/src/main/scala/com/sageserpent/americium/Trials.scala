@@ -13,11 +13,12 @@ import scala.util.DynamicVariable
 
 object Trials {
   private[americium] val throwInlineFilterRejection
-      : DynamicVariable[() => Nothing] =
-    new DynamicVariable(() =>
-      throw new RuntimeException(
-        "Trials.reject() was called outside a trial execution context."
-      )
+      : DynamicVariable[Option[() => Nothing]] =
+    new DynamicVariable(None)
+
+  private def outsideTrialContext(methodName: String): Nothing =
+    throw new IllegalStateException(
+      s"Trials.$methodName was called outside a trial execution context."
     )
 
   /** Start here: this yields a [[TrialsApi]] instance that is the gateway to
@@ -44,12 +45,20 @@ object Trials {
     *   A precondition that must be satisfied to run the test code.
     * @param block
     *   The core testing code, lazily evaluated.
+    * @note
+    *   If this method is called outside a trial, an [[IllegalStateException]]
+    *   will be thrown regardless of whether `guardPrecondition` holds.
     */
   def whenever(guardPrecondition: Boolean)(
       block: => Unit
   ): Unit =
-    if (guardPrecondition) block
-    else reject()
+    throwInlineFilterRejection.value match {
+      case Some(rejectTrial) =>
+        if (guardPrecondition) block
+        else rejectTrial()
+      case None =>
+        outsideTrialContext("whenever")
+    }
 
   /** Reject the test case that has been supplied to the currently executing
     * trial; this aborts the trial, but more test cases can still be supplied.
@@ -59,11 +68,15 @@ object Trials {
     * @note
     *   This method will abort a trial's execution by throwing a private
     *   exception handled by the framework implementation. If it is called
-    *   outside a trial, an exception will be thrown.
+    *   outside a trial, an [[IllegalStateException]] will be thrown.
     */
-  def reject(): Nothing = {
-    throwInlineFilterRejection.value.apply()
-  }
+  def reject(): Nothing =
+    throwInlineFilterRejection.value match {
+      case Some(rejectTrial) =>
+        rejectTrial()
+      case None =>
+        outsideTrialContext("reject")
+    }
 
   implicit class CharacterTrialsSyntax(val characterTrials: Trials[Char])
       extends AnyVal {

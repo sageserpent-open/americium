@@ -194,6 +194,13 @@ public class TrialsApiTests {
 
     @Test
     void testDriveInlinedFiltration() {
+        assertThrows(IllegalStateException.class,
+                     () -> Trials.whenever(false, () -> {
+                     }));
+        assertThrows(IllegalStateException.class,
+                     () -> Trials.whenever(true, () -> {
+                     }));
+
         api
                 .integers()
                 .immutableSets()
@@ -955,15 +962,22 @@ public class TrialsApiTests {
         api.integers().withLimit(100).supplyTo(caze -> {
             final int evenValue = (0 == caze % 2) ? caze : Trials.reject();
             assertThat(evenValue % 2, is(0));
-
-            final String stringFromOptional =
-                    Optional.of(caze)
-                            .filter(val -> val > 0)
-                            .map(Object::toString)
-                            .orElseGet(Trials::reject);
-            assertThat(Integer.parseInt(stringFromOptional), greaterThan(0));
         });
 
-        assertThrows(RuntimeException.class, Trials::reject);
+        api.integers().withLimit(100).supplyTo(caze -> {
+            final String s = (caze > 0) ? "positive" : Trials.reject();
+            assertThat(s, is("positive"));
+        });
+
+        api.integers().withLimit(100).supplyTo(caze -> {
+            final Optional<String> stringOptional =
+                    ((0 == caze % 2)
+                            ? Optional.of("even")
+                            : Optional.<String>empty())
+                            .or(Trials::reject);
+            assertThat(stringOptional, is(Optional.of("even")));
+        });
+
+        assertThrows(IllegalStateException.class, Trials::reject);
     }
 }
