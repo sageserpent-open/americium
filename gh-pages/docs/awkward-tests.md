@@ -541,15 +541,19 @@ Closed and validated, expected final balance is 130, closing balance is: 130.
 
 We see how rejection of a test case acts as a kind of last chance filtration in the test itself; Americium treats the rejected test case in the same way as it would a test case that didn't pass `.filter`.
 
+`Trials.reject()` is also compatible with any expected type (returning `Nothing` in Scala and a generic `<Result> Result` in Java, much like Scala's `???` or JUnit5's `Assertions.fail`), so it can be used directly inside value expressions such as `if`/`else` branches, ternary expressions, `Option.orElse`, or `Optional.or`—not only as a standalone statement.
+
 Hopefully it goes without saying that we shouldn't be too casual with rejection - it is possible that the `CashBoxAccounts.InsufficientFunds` exception might be thrown because of a genuine bug in the implementation. If a test yields nothing but rejections, this may be a sign that there is a genuine problem going on, either in the test itself or what it's testing!
 
 There is a variation on this technique supported by `Trials.whenever` - the idea here is to evaluate a guard precondition and depending on whether the precondition holds, execute some guarded test code, or reject the test case:
 
 ```java
-Test.whenever(<some Boolean guard precondition>, () -> {<block of guarded test code>});
+Trials.whenever(<some Boolean guard precondition>, () -> {<block of guarded test code>});
 ```
 
 This wraps `Trials.reject` under the hood, but reads nicely in situations where it's easy to evaluate the precondition before actually hitting the 'real' test code.
+
+Both `Trials.reject` and `Trials.whenever` are only meaningful inside a trial execution context; calling either outside of a trial will throw an `IllegalStateException`.
 
 Before we move on, did you notice that there is a potential bug lurking in the `Bank` implementation? It certainly passes the test, but maybe we should write an extra test. (HINT: what would happen if we changed the test plans to allow two back-to-back lifecycles sharing the same account ID?)
 

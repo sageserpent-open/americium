@@ -13,8 +13,13 @@ import scala.util.DynamicVariable
 
 object Trials {
   private[americium] val throwInlineFilterRejection
-      : DynamicVariable[() => Unit] =
-    new DynamicVariable(() => {})
+      : DynamicVariable[Option[() => Nothing]] =
+    new DynamicVariable(None)
+
+  private def outsideTrialContext(methodName: String): Nothing =
+    throw new IllegalStateException(
+      s"Trials.$methodName was called outside a trial execution context."
+    )
 
   /** Start here: this yields a [[TrialsApi]] instance that is the gateway to
     * creating various kinds of [[Trials]] instances via its factory methods.
@@ -40,12 +45,19 @@ object Trials {
     *   A precondition that must be satisfied to run the test code.
     * @param block
     *   The core testing code, lazily evaluated.
+    * @note
+    *   If this method is called outside a trial, an [[IllegalStateException]]
+    *   will be thrown regardless of whether `guardPrecondition` holds.
     */
   def whenever(guardPrecondition: Boolean)(
       block: => Unit
   ): Unit =
-    if (guardPrecondition) block
-    else reject()
+    throwInlineFilterRejection.value.fold[Unit](
+      ifEmpty = outsideTrialContext("whenever")
+    )(rejectTrial =>
+      if (guardPrecondition) block
+      else rejectTrial()
+    )
 
   /** Reject the test case that has been supplied to the currently executing
     * trial; this aborts the trial, but more test cases can still be supplied.
@@ -55,11 +67,12 @@ object Trials {
     * @note
     *   This method will abort a trial's execution by throwing a private
     *   exception handled by the framework implementation. If it is called
-    *   outside a trial, then it returns control as a no-operation.
+    *   outside a trial, an [[IllegalStateException]] will be thrown.
     */
-  def reject(): Unit = {
-    throwInlineFilterRejection.value.apply()
-  }
+  def reject(): Nothing =
+    throwInlineFilterRejection.value.fold(
+      ifEmpty = outsideTrialContext("reject")
+    )(_.apply())
 
   implicit class CharacterTrialsSyntax(val characterTrials: Trials[Char])
       extends AnyVal {

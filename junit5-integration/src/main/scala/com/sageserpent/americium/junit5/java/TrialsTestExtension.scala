@@ -401,8 +401,8 @@ class TrialsTestExtension extends TestTemplateInvocationContextProvider {
                 val inlineFilterRejection = new RuntimeException
 
                 try {
-                  ScalaTrials.throwInlineFilterRejection.withValue(() =>
-                    throw inlineFilterRejection
+                  ScalaTrials.throwInlineFilterRejection.withValue(
+                    Some(() => throw inlineFilterRejection)
                   ) { runnable.run() }
 
                   true

@@ -161,8 +161,8 @@ package object junit5 {
           val inlineFilterRejection = new RuntimeException
 
           try {
-            Trials.throwInlineFilterRejection.withValue(() =>
-              throw inlineFilterRejection
+            Trials.throwInlineFilterRejection.withValue(
+              Some(() => throw inlineFilterRejection)
             ) { runnable.run() }
 
             true
