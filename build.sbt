@@ -68,7 +68,7 @@ Global / concurrentRestrictions := Seq(Tags.limit(Tags.ForkedTestGroup, 6))
 
 lazy val coreDependencies = Def.setting {
   Seq(
-    "com.typesafe.scala-logging"   %% "scala-logging"         % "3.9.6",
+    "com.typesafe.scala-logging"   %% "scala-logging"         % "4.0.0",
     "ch.qos.logback"                % "logback-core"          % "1.6.6",
     "org.typelevel"                %% "cats-core"             % "2.13.0",
     "org.typelevel"                %% "cats-free"             % "2.13.0",
